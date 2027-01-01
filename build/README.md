@@ -13,27 +13,45 @@
 
 ## Windows x64 静态 OpenSSL
 
-使用 PowerShell 7、Rust MSVC、Windows SDK 和 MSVC x64 Build Tools。首次构建还需原生 Windows Perl（含 IPC::Cmd）和 tar。提前执行 `cargo fetch --locked` 可准备离线依赖。无需全局安装 OpenSSL。
+`./tools/build.ps1 Release` 默认链接 NASM 优化的 OpenSSL。Debug 和 Test 与 Release 使用同一套 SDK。已构建的 SDK 可以直接使用，运行客户端不需要 NASM 或 OpenSSL DLL。
 
-没有指定 SDK 时，Debug、Test 和 Release 会在 Cargo 输出目录的 `localvnc-openssl` 下首次构建并复用 SDK。Visual 只运行组件预览。需要在多个工作树间共享时，先选一个可信、尚不存在的绝对目录，执行一次以下命令。
+首次构建需要 PowerShell 7、Rust MSVC、Windows SDK、MSVC x64 Build Tools、原生 Windows Perl（含 IPC::Cmd）、tar 和 nasm.exe。将工具加入当前进程的 PATH，或按下方命令显式指定路径。提前执行 `cargo fetch --locked` 可准备离线依赖。
+
+### 选择构建模式
 
 ```powershell
-./tools/build-openssl.ps1 -Destination $sdk -Perl $perlExe -Offline
-./tools/build-openssl.ps1 -Destination $sdk -VerifyOnly
+./tools/build.ps1 Release
+./tools/build.ps1 Release -NoAsm
 ```
 
-`$sdk` 为新 SDK 目录，`$perlExe` 为原生 perl.exe 路径，在 PATH 中可省略 `-Perl`。将同一目录填入各仓本机 `.cargo/config.toml` 的以下配置，用单引号并将占位符替换为绝对路径。避免在进程中另设库路径和平台专用覆盖值。
+第一条命令是正式构建。第二条临时回退，适用于没有 NASM 或排查兼容性问题，也可用于 Debug、Test。默认模式不会静默回退。两个模式使用相同的应用输出路径，交付前请确认最后一次成功构建的模式。若要同时保留两套 EXE，分别指定独立的 `CARGO_TARGET_DIR`。
+
+未配置 SDK 时，项目脚本分别在 Cargo 输出目录下的 `localvnc-openssl-nasm` 和 `localvnc-openssl` 构建并复用 SDK。Visual 仅运行组件预览。
+
+### 共享 SDK
+
+需要跨工作树复用时，选两个不同且尚未占用的可信绝对目录作为 `$sdk` 和 `$fallback`。将 `$perlExe`、`$nasmExe` 设为相应工具的绝对路径。若 PATH 已有工具，可省略 `-Perl` 和 `-Nasm`。按需构建回退 SDK。
+
+```powershell
+./tools/build-openssl.ps1 -Destination $sdk -Perl $perlExe -Nasm $nasmExe -Offline
+./tools/build-openssl.ps1 -Destination $sdk -VerifyOnly
+./tools/build-openssl.ps1 -Destination $fallback -Perl $perlExe -NoAsm -Offline
+./tools/build-openssl.ps1 -Destination $fallback -NoAsm -VerifyOnly
+```
+
+在各仓本机 `.cargo/config.toml` 中用单引号设置绝对路径。旧版 no-asm SDK 可直接移用到回退配置。不要把两个变量指向同一目录。
 
 ```toml
 [env]
-OPENSSL_DIR = '<absolute SDK directory>'
+OPENSSL_DIR = '<absolute NASM SDK directory>'
+LOCALVNC_OPENSSL_NOASM_DIR = '<absolute no-asm SDK directory>'
 OPENSSL_NO_VENDOR = '1'
 OPENSSL_STATIC = '1'
 ```
 
-[构建脚本](../tools/build-openssl.ps1) 按 Cargo.lock 校验 openssl-src 源包，使用 VC-WIN64A、no-shared、no-asm、no-filenames 和通用安装前缀执行 nmake build_libs。脚本核对 SDK 清单、配置和两个静态库的 SHA-256。源码或参数变更时在新目录构建，验证后切换配置，保留旧目录供回退。首次切换 SDK 可在当前进程设置 `NSH_RUSTC_CACHE=0`，完成后恢复。
+[构建脚本](../tools/build-openssl.ps1) 按 Cargo.lock 校验 openssl-src 包，使用 VC-WIN64A、no-shared、no-filenames 和通用安装前缀。默认构建检查 AES-NI 目标文件，`-NoAsm` 才启用 no-asm。复用前校验 SDK 模式、配置、头文件和库的 SHA-256。升级时在新目录构建并切换配置，首次可用 `NSH_RUSTC_CACHE=0` 绕开旧缓存。
 
-发行请用 `./tools/build.ps1 Release`，它会映射 Rust 路径并检查最终 EXE 的架构、构建路径和动态库引用。直接 Cargo 命令在配置上述环境后可链接同一 SDK，但不会执行这些发行检查。没有本机配置的直接 Cargo 构建沿用 vendored 特性。
+发行脚本会映射 Rust 路径并检查最终 EXE 的架构、构建路径和动态库引用。直接 Cargo 命令只读取默认的 `OPENSSL_DIR`，没有脚本的回退选择和发行检查。未配置 SDK 的直接 Cargo 构建沿用 vendored 特性。
 
 ## 本机安装
 

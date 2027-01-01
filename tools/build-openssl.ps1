@@ -3,6 +3,8 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [string]$Perl = 'perl.exe',
+    [string]$Nasm,
+    [switch]$NoAsm,
     [switch]$Offline,
     [switch]$VerifyOnly
 )
@@ -20,10 +22,19 @@ $options = @(
     'no-weak-ssl-ciphers', 'no-capieng', 'no-filenames',
     '--prefix=C:\Program Files\OpenSSL', '--openssldir=C:\Program Files\Common Files\SSL'
 )
+if ($NoAsm -and $Nasm) { throw 'Choose either -NoAsm or -Nasm <path>.' }
+# Preserve the exact option order in existing no-asm SDK manifests.
+if (!$NoAsm) { $options = $options | Where-Object { $_ -ne 'no-asm' } }
 $manifest = "$root/localvnc-openssl.json"
 $libs = @('libcrypto.lib','libssl.lib')
 if ($VerifyOnly) {
     $info = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+    $headers = "$root/include/openssl/configuration.h"
+    $asmDisabled = Select-String -LiteralPath $headers -Pattern '^\s*#\s*define\s+OPENSSL_NO_ASM\b' -Quiet
+    if ($asmDisabled -ne $NoAsm.IsPresent -or
+        ($NoAsm -and $info.nasm) -or (!$NoAsm -and $info.nasm -notmatch '^NASM version \d')) {
+        throw "Wrong OpenSSL SDK mode at $root. Use a NASM SDK by default or select -NoAsm explicitly."
+    }
     if ($info.checksum -ne $checksum -or $info.package -ne $package -or
         ($info.options -join '|') -cne ($options -join '|')) {
         throw "OpenSSL source or flags changed. Build a new SDK in an empty directory."
@@ -32,7 +43,7 @@ if ($VerifyOnly) {
         if ((Get-FileHash -LiteralPath "$root/lib/$lib").Hash -ne $info.libraries.$lib) { throw "OpenSSL mismatch: $lib" }
     }
     if (!(Test-Path "$root/include/openssl/ssl.h") -or
-        !(Select-String -LiteralPath "$root/include/openssl/configuration.h" -Pattern '^\s*#\s*define\s+OPENSSL_NO_FILENAMES\b' -Quiet)) {
+        !(Select-String -LiteralPath $headers -Pattern '^\s*#\s*define\s+OPENSSL_NO_FILENAMES\b' -Quiet)) {
         throw 'Missing OpenSSL headers or no-filenames'
     }
     return
@@ -60,6 +71,16 @@ if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64' -or !(Get-Command nmake.exe -ErrorAction S
 $perlExe = (Get-Command $Perl -CommandType Application | Select-Object -First 1).Source
 $env:PATH = "$(Split-Path $perlExe);$env:PATH"
 $env:LC_ALL = 'C'
+$nasmVersion = $null
+if (!$NoAsm) {
+    if (!$Nasm) { $Nasm = 'nasm.exe' }
+    $assembler = (Get-Command $Nasm -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    if (!$assembler) { throw 'Install NASM, pass -Nasm <path>, or explicitly build with -NoAsm.' }
+    if ((Split-Path $assembler -Leaf) -ne 'nasm.exe') { throw 'Expected nasm.exe' }
+    $env:PATH = "$(Split-Path $assembler);$env:PATH"
+    $nasmVersion = & $assembler -v
+    if ($LASTEXITCODE -or $nasmVersion -notmatch '^NASM version ') { throw 'NASM unavailable' }
+}
 if ((& $perlExe -MIPC::Cmd -e 'print $^O') -ne 'MSWin32') { throw 'Native Windows Perl required' }
 
 New-Item -ItemType Directory -Path $root | Out-Null
@@ -71,13 +92,16 @@ try {
     if ($LASTEXITCODE) { throw 'OpenSSL Configure failed' }
     nmake.exe /NOLOGO build_libs
     if ($LASTEXITCODE) { throw 'OpenSSL build failed' }
+    if (!$NoAsm -and !(Get-ChildItem crypto -Recurse -File -Filter '*aesni*.obj' | Select-Object -First 1)) {
+        throw 'No x64 AES-NI object produced'
+    }
     New-Item -ItemType Directory lib | Out-Null
     $hashes = @{}
     foreach ($lib in $libs) {
         Copy-Item -LiteralPath $lib -Destination lib
         $hashes[$lib] = (Get-FileHash -LiteralPath "lib/$lib").Hash
     }
-    @{ package=$package; checksum=$checksum; options=$options; libraries=$hashes } |
+    @{ nasm=$nasmVersion; package=$package; checksum=$checksum; options=$options; libraries=$hashes } |
         ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
 } finally {
     Pop-Location

@@ -6,7 +6,7 @@
 
 以下命令均从仓根执行。常用构建与测试可用 [tools/build.ps1](../tools/build.ps1)，见[构建目录说明](../build/README.md)。
 
-Windows x64 使用 PowerShell 7、Rust MSVC、MSVC Build Tools 和 Windows SDK。按[静态 OpenSSL 说明](../build/README.md)准备 SDK。首次编译 OpenSSL 需要原生 Windows Perl。直接运行 Cargo 时，请先配置 SDK 路径及静态链接环境。
+Windows x64 使用 PowerShell 7、Rust MSVC、MSVC Build Tools 和 Windows SDK。按[静态 OpenSSL 说明](../build/README.md)准备 SDK。Windows x64 默认采用 NASM 静态库。首次构建 SDK 需要原生 Windows Perl 和 NASM，缺少 NASM 时可运行 `./tools/build.ps1 Release -NoAsm` 回退。直接运行 Cargo 时，请先配置 SDK 路径及静态链接环境。
 
 ```powershell
 cargo run --locked -p localvnc

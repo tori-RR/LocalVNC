@@ -123,6 +123,8 @@ NSH crate 均禁用默认特性。无新增 build-dependencies。Windows 截图�
 
 原生 TLS 引擎的上游为 [openssl/openssl](https://github.com/openssl/openssl)。Windows x64 的[构建工具](tools/build-openssl.ps1)校验 Cargo.lock 中的 `openssl-src` 300.6.1+3.6.3，使用原生 Perl、MSVC 与 nmake 生成 OpenSSL 3.6.3 静态库。项目脚本通过 `OPENSSL_NO_VENDOR=1` 和 `OPENSSL_STATIC=1` 选择该库。未配置 SDK 的直接 Cargo 构建保留 `vendored` 特性。仓库附带的许可文本见 [licenses/OpenSSL.txt](licenses/OpenSSL.txt)。
 
+2027-01-01 核验了 [NASM 3.02 Windows x64](https://www.nasm.us/pub/nasm/releasebuilds/3.02/win64/nasm-3.02-win64.zip)。[Windows x64 OpenSSL 构建脚本](tools/build-openssl.ps1) 默认使用 NASM 汇编 OpenSSL 生成的 x64 代码，并检查 AES-NI 对象。仅构建 SDK 时需要 NASM，`-NoAsm` 显式回退。
+
 ## 外部系统组件
 
 | 项目 | 上游 | 调用方式与本地位置 |

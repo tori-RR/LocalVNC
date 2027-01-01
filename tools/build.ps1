@@ -2,6 +2,7 @@
 # Run from any working directory. Restore the caller's build environment on exit.
 param(
     [ValidateSet('Debug','Release','Test','Visual')][string]$Task='Debug',
+    [switch]$NoAsm,
     [switch]$Offline
 )
 $ErrorActionPreference='Stop'
@@ -16,28 +17,38 @@ try {
     if ($LASTEXITCODE) { throw 'Cannot resolve Cargo metadata' }
     $target = ($meta | ConvertFrom-Json).target_directory
     if (!$target) { throw 'Cargo target directory is unavailable' }
+    if ($NoAsm -and $Task -eq 'Visual') { throw 'Visual does not build the OpenSSL client.' }
     $config = if (Test-Path .cargo/config.toml) { Get-Content .cargo/config.toml -Raw }
 
     # A machine-local [env] entry also works for direct Cargo commands.
     if ($Task -ne 'Visual') {
-        $sdk = $env:OPENSSL_DIR
-        if ($config -match "(?m)^OPENSSL_DIR\s*=\s*'([^'\r\n]+)'\s*$") {
+        # Use a separate SDK for each mode. Cargo inherits the selected OPENSSL_DIR
+        # only while this script runs, including when overriding the local default.
+        $key = if ($NoAsm) { 'LOCALVNC_OPENSSL_NOASM_DIR' } else { 'OPENSSL_DIR' }
+        $sdk = [Environment]::GetEnvironmentVariable($key)
+        if ($config -match "(?m)^$key\s*=\s*'([^'\r\n]+)'\s*$") {
             if ($sdk -and [IO.Path]::GetFullPath($sdk) -ne [IO.Path]::GetFullPath($Matches[1])) {
-                throw 'Remove the conflicting OPENSSL_DIR override or update .cargo/config.toml.'
+                throw "Remove the conflicting $key override or update .cargo/config.toml."
             }
             $sdk = $Matches[1]
         }
-        if (!$sdk) { $sdk = Join-Path $target 'localvnc-openssl' }
+        if (!$sdk) {
+            $folder = if ($NoAsm) { 'localvnc-openssl' } else { 'localvnc-openssl-nasm' }
+            $sdk = Join-Path $target $folder
+        }
         if (Get-ChildItem Env: | Where-Object Name -Match '^(X86_64_PC_WINDOWS_MSVC_OPENSSL_.+|OPENSSL_(LIB_DIR|INCLUDE_DIR|LIBS))$') {
             throw 'Remove OpenSSL library, header or target overrides before building.'
         }
         if (!(Test-Path -LiteralPath $sdk)) {
             $argsForSdk = @()
+            if ($NoAsm) { $argsForSdk += '-NoAsm' }
             if ($Offline) { $argsForSdk += '-Offline' }
             & "$PSHOME/pwsh.exe" -NoProfile -File "$PSScriptRoot/build-openssl.ps1" -Destination $sdk @argsForSdk
             if ($LASTEXITCODE) { throw 'OpenSSL build failed' }
         }
-        & "$PSScriptRoot/build-openssl.ps1" -Destination $sdk -VerifyOnly
+        & "$PSScriptRoot/build-openssl.ps1" -Destination $sdk -VerifyOnly -NoAsm:$NoAsm
+        $mode = if ($NoAsm) { 'no-asm' } else { 'NASM' }
+        Write-Host "Static OpenSSL ($mode): $sdk"
         $env:OPENSSL_DIR = (Resolve-Path -LiteralPath $sdk).Path
         $env:OPENSSL_NO_VENDOR = '1'
         $env:OPENSSL_STATIC = '1'
