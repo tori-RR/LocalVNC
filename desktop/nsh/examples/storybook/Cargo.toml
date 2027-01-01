@@ -1,0 +1,24 @@
+[package]
+name = "localvnc-storybook"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "localvnc-storybook"
+path = "main.rs"
+
+[dependencies]
+localvnc-ui = { path = "../.." }
+nsh-core = { version = "=0.12.0", default-features = false }
+nsh-base = { version = "=0.12.0", default-features = false, features = ["term"] }
+
+[dev-dependencies]
+nsh-engine = { version = "=0.12.0", default-features = false }
+nsh-testing = { version = "=0.12.0", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+nsh-platform-windows = { version = "=0.12.0", default-features = false, features = ["svg", "term"] }

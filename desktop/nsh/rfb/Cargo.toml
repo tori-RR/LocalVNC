@@ -1,0 +1,18 @@
+[package]
+name = "localvnc-rfb"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+flate2 = { version="1", default-features=false, features=["zlib-rs"] }
+image = { version="0.25", default-features=false, features=["jpeg","png"] }
+zeroize = "1"
+openssl = { version = "0.10", features = ["vendored"] }
+tokio-openssl = "0.6"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+
+[dev-dependencies]
+# Inject exact engine error codes to verify cross-platform retry classification.
+openssl-sys = "0.9"

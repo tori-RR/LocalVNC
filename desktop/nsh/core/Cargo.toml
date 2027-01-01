@@ -1,0 +1,22 @@
+[package]
+name = "localvnc-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+dirs = "6"
+futures-util = "0.3"
+native-tls = "0.2"
+socket2 = { version = "0.6", features = ["all"] }
+portable-pty = "0.9"
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-tungstenite = { version = "0.26", features = ["native-tls"] }
+urlencoding = "2"
+rand_core = { version = "0.6", features = ["getrandom"] }
+sha2 = "0.10"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_SystemInformation"] }
+localvnc-rfb = { path = "../rfb" }

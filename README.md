@@ -1,20 +1,10 @@
 <div align="center">
   <img src="src/assets/macintosh.svg" width="128" height="128" alt="LocalVNC app icon" />
   <h1>LocalVNC</h1>
-  <p><br />
-    一个轻量的本地 VNC 工具<br />
-    直接访问 PVE 的 Console 界面<br />
-    Mac 和 Linux 桌面
-  </p>
+  <p>Windows 原生远程桌面客户端</p>
+  <p>通过 Proxmox VE 控制台或 VNC 直连访问远程桌面，在侧栏使用 SSH 终端。</p>
 </div>
----
 
-## 参考仓库
+LocalVNC 使用 NSH 和 Rust 构建，支持虚拟键盘、剪贴板和 VNC 直连自动重连。
 
-- [TigerVNC](https://github.com/TigerVNC/tigervnc)
-- [noVNC](https://github.com/novnc/noVNC)
-- [xterm.js](https://github.com/xtermjs/xterm.js)
-- [OpenSSL](https://github.com/openssl/openssl)
-- [Windows OpenSSH](https://github.com/PowerShell/openssh-portable)
-- [WezTerm](https://github.com/wezterm/wezterm)
-- [Tauri](https://github.com/tauri-apps/tauri)
+[使用说明](docs/usage.md) · [开发与构建](docs/development.md) · [组件预览](desktop/nsh/README.md) · [参考与依赖](ref.md)
