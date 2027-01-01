@@ -1,8 +1,8 @@
 use nsh_core::{element::ImageSrc, prelude::*};
 
 // Keep the original artwork as the single source for the app and Storybook.
-const SPRITE: &str = include_str!("../../../../src/icons.svg");
-pub const BRAND: &str = include_str!("../../../../src/assets/macintosh.svg");
+const SPRITE: &str = include_str!("../../../../resources/icons.svg");
+pub const BRAND: &str = include_str!("../../../../resources/macintosh.svg");
 
 #[derive(Clone, Copy, Debug)]
 pub enum Icon {

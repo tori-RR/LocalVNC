@@ -12,7 +12,7 @@ name = "localvnc-storybook"
 path = "main.rs"
 
 [dependencies]
-localvnc-ui = { path = "../.." }
+localvnc-ui = { path = "../../crates/ui" }
 nsh-core = { version = "=0.12.0", default-features = false }
 nsh-base = { version = "=0.12.0", default-features = false, features = ["term"] }
 

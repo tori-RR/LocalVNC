@@ -9,9 +9,9 @@ name = "LocalVNC"
 path = "src/main.rs"
 
 [dependencies]
-localvnc-rfb = { path = "../rfb" }
-localvnc-ui = { path = ".." }
-localvnc-core = { path = "../core" }
+localvnc-rfb = { path = "../../crates/rfb" }
+localvnc-ui = { path = "../../crates/ui" }
+localvnc-core = { path = "../../crates/core" }
 nsh-core = { version = "=0.12.0", default-features = false }
 nsh-base = { version = "=0.12.0", default-features = false, features = ["term"] }
 nsh-platform-windows = { version = "=0.12.0", default-features = false, features = ["svg", "term"] }

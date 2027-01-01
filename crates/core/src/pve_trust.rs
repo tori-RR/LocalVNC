@@ -64,7 +64,7 @@ fn load_at(documents: &Path, origin: &str) -> Result<Option<Vec<u8>>, AppError> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    const CA: &[u8] = include_bytes!("../../../../tests/fixtures/pve-tls/ca.pem");
+    const CA: &[u8] = include_bytes!("../../../tests/fixtures/pve-tls/ca.pem");
 
     struct Fixture(PathBuf);
     impl Fixture {
@@ -150,7 +150,7 @@ mod tests {
         listener.set_nonblocking(true).unwrap();
         let origin = format!("https://{}", listener.local_addr().unwrap());
         let identity = native_tls::Identity::from_pkcs12(
-            include_bytes!("../../../../tests/fixtures/pve-tls/server.p12"),
+            include_bytes!("../../../tests/fixtures/pve-tls/server.p12"),
             "TEST_ONLY",
         )
         .unwrap();
@@ -262,7 +262,7 @@ mod tests {
 
     #[tokio::test]
     async fn missing_or_wrong_ca_still_rejects_https_and_wss() {
-        let other_ca = include_bytes!("../../../../tests/fixtures/pve-tls/other-ca.pem");
+        let other_ca = include_bytes!("../../../tests/fixtures/pve-tls/other-ca.pem");
         for ca in [None, Some(other_ca.as_slice())] {
             for websocket in [false, true] {
                 let (listener, origin, acceptor) = listener();

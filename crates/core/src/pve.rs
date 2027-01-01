@@ -236,8 +236,7 @@ mod tests {
     #[test]
     fn shared_frontend_backend_origin_matrix() {
         let cases: serde_json::Value =
-            serde_json::from_str(include_str!("../../../../tests/fixtures/pve-origins.json"))
-                .unwrap();
+            serde_json::from_str(include_str!("../../../tests/fixtures/pve-origins.json")).unwrap();
         for case in cases.as_array().unwrap() {
             let input = case["input"].as_str().unwrap();
             if let Some(expected) = case["expected"].as_str() {

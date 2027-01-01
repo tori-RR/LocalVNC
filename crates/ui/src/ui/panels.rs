@@ -181,7 +181,7 @@ impl Ui {
             .p_3()
             .child(
                 image(nsh_core::element::ImageSrc::svg_markup(include_str!(
-                    "monitor.svg"
+                    "../../../../resources/monitor.svg"
                 )))
                 .w(px(130.))
                 .h(px(104.))
