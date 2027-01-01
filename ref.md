@@ -121,7 +121,7 @@ NSH crate 均禁用默认特性。无新增 build-dependencies。Windows 截图�
 | `windows` | `0.62` / 0.62.2 | 运行 | [microsoft/windows-rs](https://github.com/microsoft/windows-rs) | Windows 凭据管理器、配置文件替换及系统 API。见 [secrets.rs](crates/core/src/secrets.rs)、[config.rs](crates/core/src/config.rs)、[ssh.rs](crates/core/src/ssh.rs)。 |
 | `openssl-sys` | `0.9` / 0.9.117 | 测试 | [rust-openssl/rust-openssl](https://github.com/rust-openssl/rust-openssl) | 构造准确的 OpenSSL 引擎错误码，验证可恢复传输错误和终止性 TLS 错误的分类。见 [tlsanon.rs](crates/rfb/src/tlsanon.rs)。 |
 
-原生 TLS 引擎的上游为 [openssl/openssl](https://github.com/openssl/openssl)。它由 `openssl` 的 `vendored` feature 经间接依赖 `openssl-src` 编译并静态链接；原生引擎与上表的 Rust 绑定分别标注。仓库附带的许可文本见 [licenses/OpenSSL.txt](licenses/OpenSSL.txt)。
+原生 TLS 引擎的上游为 [openssl/openssl](https://github.com/openssl/openssl)。Windows x64 的[构建工具](tools/build-openssl.ps1)校验 Cargo.lock 中的 `openssl-src` 300.6.1+3.6.3，使用原生 Perl、MSVC 与 nmake 生成 OpenSSL 3.6.3 静态库。项目脚本通过 `OPENSSL_NO_VENDOR=1` 和 `OPENSSL_STATIC=1` 选择该库。未配置 SDK 的直接 Cargo 构建保留 `vendored` 特性。仓库附带的许可文本见 [licenses/OpenSSL.txt](licenses/OpenSSL.txt)。
 
 ## 外部系统组件
 

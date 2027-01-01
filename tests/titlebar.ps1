@@ -1,7 +1,8 @@
 # Exercise the real Windows non-client area without moving the user's mouse.
-param([ValidateSet('debug','release')][string]$Profile='release', [string]$Evidence, [switch]$ProbeInput)
+param([ValidateSet('debug','release')][string]$Profile='release', [string]$Evidence, [switch]$ProbeInput, [string]$ExecutablePath)
 $ErrorActionPreference = 'Stop'
-$exe = & "$PSScriptRoot/client-path.ps1" -Profile $Profile
+$exe = if ($ExecutablePath) { (Resolve-Path -LiteralPath $ExecutablePath).Path }
+       else { & "$PSScriptRoot/client-path.ps1" -Profile $Profile }
 if (-not ('LocalVncCaption' -as [type])) {
     Add-Type -TypeDefinition @"
 using System;

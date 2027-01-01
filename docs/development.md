@@ -6,12 +6,12 @@
 
 以下命令均从仓根执行。常用构建与测试可用 [tools/build.ps1](../tools/build.ps1)，见[构建目录说明](../build/README.md)。
 
-需要 Windows、MSVC Build Tools、Windows SDK 和 Rust。默认使用 vendored OpenSSL，需原生 Windows Perl。也可在单次构建进程中设置 OPENSSL_NO_VENDOR=1、OPENSSL_STATIC=1 和 OPENSSL_DIR，指向匹配目标架构、含 include 与 lib 的静态 OpenSSL。不要用动态库构建单文件交付版。
+Windows x64 使用 PowerShell 7、Rust MSVC、MSVC Build Tools 和 Windows SDK。按[静态 OpenSSL 说明](../build/README.md)准备 SDK。首次编译 OpenSSL 需要原生 Windows Perl。直接运行 Cargo 时，请先配置 SDK 路径及静态链接环境。
 
 ```powershell
 cargo run --locked -p localvnc
 cargo run --locked -p localvnc-storybook
-cargo build --locked --release -p localvnc
+./tools/build.ps1 Release
 ```
 
 以上启动命令分别用于正式应用和[独立 Storybook](../crates/ui/README.md)，按需运行。发行产物位于 Cargo 输出目录下的 `release/LocalVNC.exe`。从仓根执行 `./tests/client-path.ps1` 可取得绝对路径，调试版加 `-Profile debug`。Windows SDK 的 rc.exe 编译图标和应用清单，可用 RC 指定路径。
